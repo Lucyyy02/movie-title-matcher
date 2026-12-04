@@ -1,0 +1,32 @@
+name: dbt CI
+
+# Runs the full dbt build (models, data tests, unit tests, precision check)
+# against small hand-made fixtures on every pull request and push to main.
+# The real IMDb files (~1 GB, restricted license) are never downloaded in CI.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  dbt-build:
+    runs-on: ubuntu-latest
+    env:
+      DBT_PROFILES_DIR: .
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Load fixtures into DuckDB
+        run: python scripts/load_raw.py --fixtures
+
+      - name: Build and test
+        run: dbt build --target ci

@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: stg_movielens__movies
+    description: One row per MovieLens movie, raw title kept as-is.
+    columns:
+      - name: movielens_id
+        data_tests: [unique, not_null]
+      - name: raw_title
+        data_tests: [not_null]
+
+  - name: stg_movielens__links
+    description: Ground-truth IMDb ID for each MovieLens movie.
+    columns:
+      - name: movielens_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_movielens__movies')
+                field: movielens_id
+      - name: imdb_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_imdb__titles')
+                field: imdb_id
+              # Some MovieLens links point to IMDb title types filtered out at load
+              config:
+                severity: warn
+
+  - name: stg_imdb__titles
+    description: One row per IMDb title (films only in the full load).
+    columns:
+      - name: imdb_id
+        data_tests: [unique, not_null]
+      - name: primary_title
+        data_tests: [not_null]
+
+  - name: stg_imdb__akas
+    description: IMDb alternate titles. Used by the alternate-title tier (next step).
+    columns:
+      - name: imdb_id
+        data_tests: [not_null]

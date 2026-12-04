@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: fct_title_matches
+    description: >
+      Final MovieLens to IMDb mapping. One row per matched MovieLens title;
+      unmatched titles are absent. Each IMDb ID appears at most once.
+    columns:
+      - name: movielens_id
+        data_tests: [unique, not_null]
+      - name: imdb_id
+        description: One IMDb ID per title. Duplicates are resolved in the model, so this must hold.
+        data_tests: [unique, not_null]
+      - name: match_method
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [exact, normalized, alternate_title]
+      - name: is_ambiguous
+        description: True when more than one IMDb film passed the matching rules.

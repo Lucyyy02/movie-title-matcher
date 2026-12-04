@@ -1,0 +1,104 @@
+version: 2
+
+models:
+  - name: int_movielens__titles_parsed
+    description: MovieLens titles split into primary title, alternate title, and year, with normalized keys.
+    columns:
+      - name: movielens_id
+        data_tests: [unique, not_null]
+
+  - name: int_imdb__titles_keyed
+    description: One row per IMDb film and title variant (primary or original), with a normalized key.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [imdb_id, title_source]
+
+  - name: int_title_match_candidates
+    description: All plausible MovieLens to IMDb pairs, each tagged with the strongest tier that found it.
+    columns:
+      - name: match_method
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [exact, normalized, alternate_title]
+
+  - name: int_imdb__akas_keyed
+    description: IMDb alternate titles for films, normalized to the shared title key.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            columns: [imdb_id, title_key]
+
+unit_tests:
+  - name: parses_trailing_articles_years_and_alt_titles
+    description: >
+      MovieLens puts articles at the end and alternate titles in parentheses.
+      Parsing must turn them into the form IMDb uses.
+    model: int_movielens__titles_parsed
+    given:
+      - input: ref('stg_movielens__movies')
+        rows:
+          - {movielens_id: 1, raw_title: "Matrix, The (1999)"}
+          - {movielens_id: 2, raw_title: "City of Lost Children, The (Cité des enfants perdus, La) (1995)"}
+          - {movielens_id: 3, raw_title: "Seven (a.k.a. Se7en) (1995)"}
+          - {movielens_id: 4, raw_title: "Auberge espagnole, L' (2002)"}
+          - {movielens_id: 5, raw_title: "Untitled Project"}
+    expect:
+      rows:
+        - {movielens_id: 1, primary_title: "The Matrix", title_key: "the matrix", alt_title: null, alt_title_key: null, release_year: 1999}
+        - {movielens_id: 2, primary_title: "The City of Lost Children", title_key: "the city of lost children", alt_title: "La Cité des enfants perdus", alt_title_key: "la cite des enfants perdus", release_year: 1995}
+        - {movielens_id: 3, primary_title: "Seven", title_key: "seven", alt_title: "Se7en", alt_title_key: "se7en", release_year: 1995}
+        - {movielens_id: 4, primary_title: "L'Auberge espagnole", title_key: "l auberge espagnole", alt_title: null, alt_title_key: null, release_year: 2002}
+        - {movielens_id: 5, primary_title: "Untitled Project", title_key: "untitled project", alt_title: null, alt_title_key: null, release_year: null}
+
+  - name: matches_respect_year_window_and_tier_priority
+    description: >
+      Remakes share a title, so the year window must pick the right one.
+      A pair found by both tiers keeps the stronger (exact) tier.
+    model: int_title_match_candidates
+    overrides:
+      vars:
+        year_tolerance: 1
+    given:
+      - input: ref('int_movielens__titles_parsed')
+        rows:
+          - {movielens_id: 7, primary_title: "The Jungle Book", title_key: "the jungle book", release_year: 1967}
+          - {movielens_id: 10, primary_title: "The Midnight Archive", title_key: "the midnight archive", release_year: 2019}
+      - input: ref('int_imdb__titles_keyed')
+        rows:
+          - {imdb_id: "tt0061852", title: "The Jungle Book", title_key: "the jungle book", start_year: 1967}
+          - {imdb_id: "tt0110213", title: "The Jungle Book", title_key: "the jungle book", start_year: 1994}
+          - {imdb_id: "tt3040964", title: "The Jungle Book", title_key: "the jungle book", start_year: 2016}
+          - {imdb_id: "tt9900001", title: "The Midnight Archive", title_key: "the midnight archive", start_year: 2020}
+      - input: ref('int_imdb__akas_keyed')
+        rows: []
+    expect:
+      rows:
+        - {movielens_id: 7, imdb_id: "tt0061852", match_method: "exact", year_diff: 0}
+        - {movielens_id: 10, imdb_id: "tt9900001", match_method: "normalized", year_diff: 1}
+
+  - name: alternate_title_tier_uses_akas_and_movielens_alt_titles
+    description: >
+      "Seven (a.k.a. Se7en)" has no primary-title match in IMDb ("Se7en"), so only
+      the alternate-title tier can find it. IMDb akas let a primary title match too.
+    model: int_title_match_candidates
+    overrides:
+      vars:
+        year_tolerance: 1
+    given:
+      - input: ref('int_movielens__titles_parsed')
+        rows:
+          - {movielens_id: 4, primary_title: "Seven", title_key: "seven", alt_title_key: "se7en", release_year: 1995}
+          - {movielens_id: 5, primary_title: "The Spanish Apartment", title_key: "the spanish apartment", alt_title_key: null, release_year: 2002}
+      - input: ref('int_imdb__titles_keyed')
+        rows:
+          - {imdb_id: "tt0114369", title: "Se7en", title_key: "se7en", start_year: 1995}
+          - {imdb_id: "tt0283900", title: "L'auberge espagnole", title_key: "l auberge espagnole", start_year: 2002}
+      - input: ref('int_imdb__akas_keyed')
+        rows:
+          - {imdb_id: "tt0283900", title_key: "the spanish apartment", start_year: 2002}
+    expect:
+      rows:
+        - {movielens_id: 4, imdb_id: "tt0114369", match_method: "alternate_title", year_diff: 0}
+        - {movielens_id: 5, imdb_id: "tt0283900", match_method: "alternate_title", year_diff: 0}

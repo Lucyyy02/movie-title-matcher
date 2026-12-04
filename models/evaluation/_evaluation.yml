@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: eval_match_quality
+    description: Precision, recall, and coverage of the production mapping, per tier and overall.
+
+  - name: eval_tier_comparison_by_title
+    description: >
+      Every title scored by two matcher versions: baseline (exact + normalized) and
+      candidate (baseline + alternate_title).
+    columns:
+      - name: movielens_id
+        data_tests: [unique, not_null]
+
+  - name: eval_tier_comparison
+    description: >
+      Ship decision for the alternate-title tier: recall gain, exact McNemar test on
+      the titles where the versions disagree, and a precision guardrail.
+    columns:
+      - name: decision
+        data_tests: [not_null]

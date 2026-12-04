@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Raw files loaded as text by scripts/load_raw.py.
+    schema: raw
+    tables:
+      - name: movielens_movies
+        description: MovieLens movies.csv. Titles look like "Matrix, The (1999)".
+      - name: movielens_links
+        description: MovieLens links.csv. Maps each movie to its IMDb ID (ground truth).
+      - name: imdb_title_basics
+        description: IMDb title.basics. One row per title.
+      - name: imdb_title_akas
+        description: IMDb title.akas. Alternate titles by region and language.
