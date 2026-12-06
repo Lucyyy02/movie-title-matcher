@@ -17,7 +17,7 @@ vars:
   # Build fails if overall precision vs. ground truth drops below this
   min_precision: 0.95
   # Production switch for the alternate-title tier. Flip after eval_tier_comparison says ship.
-  ship_alternate_title_tier: false
+  ship_alternate_title_tier: true
   # Significance level for the paired (McNemar) test in eval_tier_comparison
   ship_alpha: 0.05
 
