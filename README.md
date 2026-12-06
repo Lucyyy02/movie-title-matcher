@@ -33,7 +33,7 @@ Matching titles across catalogs is harder than it looks. The two sources write t
 | --- | --- | --- |
 | exact | Display title identical, same year | Done |
 | normalized | Normalized title identical, year within ±1 | Done |
-| alternate title | Any MovieLens title (primary or a.k.a.) equals any IMDb title, including `title.akas` | Built; ships only after the paired evaluation |
+| alternate title | Any MovieLens title (primary or a.k.a.) equals any IMDb title, including `title.akas` | Shipped after the paired evaluation |
 | fuzzy | `jaro_winkler_similarity` above a threshold | Next |
 
 ## Testing
