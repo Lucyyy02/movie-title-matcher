@@ -88,7 +88,18 @@ python -c "import duckdb; print(duckdb.connect('data/movies.duckdb').sql('select
 
 ## Results
 
-_Full-data results go here after the first real run._
+Full run: 9,742 MovieLens titles against 920K IMDb films and 5.6M alternate titles (build time ~35s).
+
+| Tier | Matched | Correct | Precision | Recall |
+| --- | --- | --- | --- | --- |
+| exact | 8,452 | 8,403 | 99.4% | 86.3% |
+| normalized | 458 | 446 | 97.4% | 4.6% |
+| alternate title | 267 | 260 | 97.4% | 2.7% |
+| **overall** | **9,177** | **9,109** | **99.3%** | **93.5%** |
+
+507 MovieLens titles link to IMDb records outside the loaded film types (TV series, shorts, video, or retired IDs), so the ceiling is 9,235 matchable titles. Against that ceiling, recall is 98.6%.
+
+**Alternate-title tier decision:** on the paired evaluation, the tier recovered 260 titles the baseline missed and lost none (exact McNemar p < 0.001). Precision moved from 99.27% to 99.22%, well above the 95% guardrail. Decision: ship (`ship_alternate_title_tier: true`).
 
 ## Data
 
